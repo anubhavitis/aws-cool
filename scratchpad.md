@@ -1,0 +1,48 @@
+# Decision Scratchpad
+
+## 2026-05-03
+
+- Goal: build a local-first AWS topology visualizer for users with limited DevOps depth.
+- Why: make AWS network and app paths understandable through a live canvas and simplified config panels.
+- Build approval: user said "start building"; implementing MVP without committing.
+- Repo state: greenfield repository with only `.git`.
+- MVP account model: one selected AWS CLI profile at a time, with data shapes ready for multiple accounts.
+- Auth source: local AWS CLI credentials through AWS SDK default/profile providers.
+- Default region: Ireland (`eu-west-1`), selectable in the header.
+- Refresh model: live fetch button with in-memory state only. Persistent snapshots deferred.
+- UI direction: minimal shadcn-style components, infinite canvas, Railway-like blocks and directional lines.
+- Raw config: not exposed in the UI for v1. Show simplified, human-readable summaries.
+- First topology focus: VPN-connected EKS setup across public/private subnets.
+- Implementation stack: Vite React frontend plus local Express API. This keeps local AWS credential usage simple while preserving a deployable split later.
+- Graph renderer: custom pan/zoom canvas for MVP instead of a heavy graph package. Reason: greenfield minimal UI, deterministic layout, fewer moving parts.
+- Clutter rule: aggregate noisy low-level resources such as ENIs and security groups in v1 while retaining counts and summaries.
+- Package manager: Bun. User prefers Bun; local version is `1.2.18`.
+- Dev server adjustment: use localhost and plain `tsx` instead of `tsx watch`; sandbox blocked broad host binding and watch IPC.
+- Verification: `bun run test` passed with 4 tests. `bun run build` passed. Local API `/api/profiles` returned available AWS CLI profiles.
+- Browser caveat: Chrome DevTools smoke test could not run because Google Chrome is not installed at the expected path.
+- Browser demo result: live Refresh loaded real Ireland topology from the `default` profile, including multiple VPCs, public/private subnets, EKS clusters, routes, warnings, and details panel.
+- UX correction: after refresh, select first VPC by default so the details panel matches the initial canvas area.
+- UI improvement request: reduce mess by default. Decision: add tested visibility state with overview defaults, then reveal network layers through side checkboxes.
+- Layer controls: added side panel with resource and line toggles. Default overview hides AZs, subnets, gateways, route tables, ENIs, security groups, route lines, and attachment lines.
+- Visual pass: dark-only shell, subtle low-alpha grid, hidden edge labels until hover/selection, animated dashed flow strokes for direction.
+- VPC scoping request: added domain filter and top VPC selector. Default after refresh selects a single VPC instead of rendering all VPCs.
+- Test correction: external context is included by node type as well as layer so test fixtures and real topology stay consistent.
+- Layer dependency: showing subnets now implicitly shows AZ lanes, preventing subnet cards from floating without their parent network context.
+- Annotation fix: details panel now renders only for active resource/edge data. Closing it removes the right column instead of showing "No selection".
+- Annotation fix: visibility checklist rows no longer use card borders; they are quiet transparent rows with minimal hover feedback.
+- Canvas refactor: installed and adopted React Flow (`@xyflow/react`) for the graph surface and ELK (`elkjs`) for automatic layered layout.
+- Zoom UX: added smooth custom zoom/fit controls using React Flow viewport animations.
+- Toolchain note: Bun install left esbuild auto-detection unstable on macOS; scripts now pin `ESBUILD_BINARY_PATH` to Vite's local esbuild binary.
+- Performance pass: lazily load the graph canvas so React Flow and ELK do not inflate the initial app bundle.
+- Spacing pass: normalized header/control heights, details padding, node padding, and React Flow-specific node/edge styling.
+- Runtime fix: Vite now dedupes `react` and `react-dom` so React Flow does not load a second React copy during dependency optimization.
+- Dev-server correction: keep `@xyflow/react` pre-optimized but do not externalize React; Vite dev rejects React as an external entry point.
+- Minimal UI pass: React Flow attribution hidden; package is MIT licensed.
+- UI refinement pass: removed the duplicate canvas grid layer, reduced React Flow background opacity, slowed zoom/fit transitions, and constrained header select widths so controls keep a calmer rhythm.
+- Annotation fix: made header selectors compact, borderless by default, and visually quiet; changed Refresh to an accessible icon-only circular button.
+- Topology readability fix: overview now promotes hidden subnet/gateway routes into top-level summary lines, defaults network/app/attachment lines on, and orients layout by semantic rank: external, VPC/network, then app.
+- Railway reference pass: switched canvas to subtle dots and increased connector contrast/animation so paths read more like a product architecture canvas.
+- React Flow edge fix: custom topology nodes now expose hidden left/right handles so lines can attach while keeping the UI clean.
+- Edge rendering fix: disabled React Flow visible-element virtualization because it was culling all edges in the current fitted viewport.
+- Connector strategy update: visible lines are now drawn by a custom SVG layer inside the React Flow viewport, preserving React Flow pan/zoom while making connector rendering deterministic.
+- Project rename: user set the project name to `aws-cool`; package metadata, lockfile metadata, and visible app title now use the new name.
