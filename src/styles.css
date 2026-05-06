@@ -60,7 +60,7 @@ select {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(104px, 148px) minmax(144px, 190px) minmax(220px, 360px) 32px;
+  grid-template-columns: minmax(104px, 148px) minmax(144px, 190px) minmax(190px, 320px) minmax(144px, 240px) 32px;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
@@ -156,6 +156,7 @@ select {
 .select-profile,
 .select-region,
 .select-vpc,
+.select-eks,
 .refresh-button {
   min-width: 0;
 }
@@ -269,6 +270,28 @@ select {
   font-size: 12px;
 }
 
+.view-mode-control {
+  display: grid;
+  gap: 6px;
+}
+
+.view-mode-control span {
+  color: #a7b0b7;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.view-mode-control .select {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  border-color: #242a2e;
+  background: #111518;
+  color: #d3d9de;
+  font-size: 12px;
+}
+
 .visibility-group {
   display: grid;
   gap: 2px;
@@ -276,7 +299,7 @@ select {
 
 .visibility-option {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 18px 26px minmax(0, 1fr);
   gap: 9px;
   align-items: start;
   padding: 8px 0;
@@ -294,6 +317,23 @@ select {
   height: 15px;
   margin: 2px 0 0;
   accent-color: #38a89b;
+}
+
+.resource-symbol {
+  --resource-color: #86a0ad;
+  --resource-rgb: 134, 160, 173;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--resource-color);
+  background: rgba(var(--resource-rgb), 0.12);
+}
+
+.visibility-symbol {
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(var(--resource-rgb), 0.32);
+  border-radius: 6px;
 }
 
 .visibility-option strong,
@@ -437,11 +477,12 @@ select {
 .topology-link-path {
   fill: none;
   stroke: #60d6c7;
-  stroke-width: 2.5;
+  stroke-width: 2.4;
   stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-opacity: 0.94;
-  stroke-dasharray: 9 13;
-  animation: link-flow 1.45s linear infinite;
+  stroke-dasharray: 8 12;
+  animation: link-flow 1.35s linear infinite;
   filter: drop-shadow(0 0 5px rgba(96, 214, 199, 0.26));
   pointer-events: stroke;
   cursor: pointer;
@@ -453,8 +494,8 @@ select {
 }
 
 .topology-link-app {
-  stroke: #a893ff;
-  filter: drop-shadow(0 0 5px rgba(168, 147, 255, 0.28));
+  stroke: #40b65a;
+  filter: drop-shadow(0 0 5px rgba(64, 182, 90, 0.2));
 }
 
 .topology-link-attachment {
@@ -476,7 +517,7 @@ select {
 }
 
 #arrow-app path {
-  fill: #a893ff;
+  fill: #40b65a;
 }
 
 #arrow-attachment path {
@@ -490,28 +531,34 @@ select {
 }
 
 .topology-node {
+  --resource-color: #86a0ad;
+  --resource-rgb: 134, 160, 173;
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 18px;
   align-items: flex-start;
-  justify-content: center;
-  gap: 7px;
+  gap: 10px;
   overflow: hidden;
   width: 100%;
   height: 100%;
-  padding: 12px;
-  border: 1px solid #30363b;
-  border-radius: 8px;
-  background: #121619;
+  padding: 10px 10px 9px;
+  border: 1px solid rgba(var(--resource-rgb), 0.5);
+  border-radius: 6px;
+  background: rgba(18, 22, 25, 0.96);
   color: #e8ecef;
   cursor: pointer;
   text-align: left;
+  box-shadow:
+    inset 3px 0 0 var(--resource-color),
+    0 8px 22px rgba(0, 0, 0, 0.18);
 }
 
 .topology-node:hover,
 .selected-node {
-  border-color: #38a89b;
-  box-shadow: 0 0 0 2px rgba(56, 168, 155, 0.2);
+  border-color: var(--resource-color);
+  box-shadow:
+    inset 3px 0 0 var(--resource-color),
+    0 0 0 2px rgba(var(--resource-rgb), 0.24);
 }
 
 .node-handle {
@@ -530,7 +577,7 @@ select {
 }
 
 .node-vpc {
-  border: 2px solid #59636a;
+  border-color: rgba(var(--resource-rgb), 0.58);
   background: rgba(15, 18, 20, 0.72);
 }
 
@@ -544,24 +591,76 @@ select {
 }
 
 .node-eks-cluster,
-.node-eks-nodegroup {
-  border-color: #8f7cff;
+.node-eks-nodegroup,
+.node-k8s-namespace,
+.node-k8s-node,
+.node-k8s-workload {
+  border-color: rgba(var(--resource-rgb), 0.54);
+}
+
+.node-k8s-workload {
+  background: rgba(18, 23, 25, 0.98);
+}
+
+.node-k8s-node {
+  background: rgba(16, 21, 24, 0.98);
 }
 
 .node-vpn-gateway,
 .node-vpn-connection,
 .node-customer-gateway,
 .node-external {
-  border-color: #bb7440;
+  border-color: rgba(var(--resource-rgb), 0.54);
 }
 
 .node-nat-gateway,
 .node-internet-gateway {
-  border-color: #38a89b;
+  border-color: rgba(var(--resource-rgb), 0.54);
 }
 
 .node-security-group-set {
-  border-color: #77828a;
+  border-color: rgba(var(--resource-rgb), 0.54);
+}
+
+.node-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(var(--resource-rgb), 0.22);
+  background: rgba(var(--resource-rgb), 0.12);
+  color: var(--resource-color);
+}
+
+.node-main {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.node-actions {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin-top: 1px;
+  color: #6f7c84;
+}
+
+.node-health {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-health-ok {
+  color: #26c76f;
+}
+
+.node-health-warn {
+  color: #f0a15d;
 }
 
 .node-title {
@@ -585,8 +684,8 @@ select {
   max-width: 100%;
   overflow: hidden;
   color: #a7b0b7;
-  font-size: 12px;
-  line-height: 1.25;
+  font-size: 11px;
+  line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -594,8 +693,14 @@ select {
 .node-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
+}
+
+.topology-node .badge {
+  height: 17px;
+  padding: 0 6px;
+  font-size: 10px;
 }
 
 .node-status {

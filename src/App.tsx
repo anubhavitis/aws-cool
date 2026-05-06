@@ -4,11 +4,13 @@ import { fetchProfiles, fetchTopology } from "./api/client";
 import { HeaderControls } from "./components/HeaderControls";
 import { ResourceDetails } from "./components/ResourceDetails";
 import { VisibilityPanel } from "./components/VisibilityPanel";
+import { groupTopologyGraph, type TopologyGroupingMode } from "./domain/grouping";
 import { defaultRegion } from "./domain/regions";
 import type { TopologyGraph } from "./domain/topology";
 import {
   defaultVisibility,
   filterTopologyGraph,
+  filterTopologyToEks,
   filterTopologyToVpc,
   type VisibilityKey,
   type VisibilityState
@@ -22,10 +24,12 @@ export function App() {
   const [region, setRegion] = useState(defaultRegion);
   const [graph, setGraph] = useState<TopologyGraph | null>(null);
   const [selectedVpcId, setSelectedVpcId] = useState("");
+  const [selectedEksId, setSelectedEksId] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<VisibilityState>(defaultVisibility);
+  const [groupingMode, setGroupingMode] = useState<TopologyGroupingMode>("grouped");
 
   useEffect(() => {
     let active = true;
@@ -56,7 +60,17 @@ export function App() {
   }, [graph]);
 
   const vpcGraph = useMemo(() => (graph ? filterTopologyToVpc(graph, selectedVpcId) : null), [graph, selectedVpcId]);
-  const visibleGraph = useMemo(() => (vpcGraph ? filterTopologyGraph(vpcGraph, visibility) : null), [vpcGraph, visibility]);
+  const eksOptions = useMemo(() => {
+    return (
+      vpcGraph?.nodes
+        .filter((node) => node.type === "eks-cluster")
+        .map((node) => ({ id: node.id, label: node.label, description: node.status }))
+        .sort((a, b) => a.label.localeCompare(b.label)) ?? []
+    );
+  }, [vpcGraph]);
+  const eksGraph = useMemo(() => (vpcGraph ? filterTopologyToEks(vpcGraph, selectedEksId) : null), [vpcGraph, selectedEksId]);
+  const groupedGraph = useMemo(() => (eksGraph ? groupTopologyGraph(eksGraph, { mode: groupingMode }) : null), [eksGraph, groupingMode]);
+  const visibleGraph = useMemo(() => (groupedGraph ? filterTopologyGraph(groupedGraph, visibility) : null), [groupedGraph, visibility]);
 
   const selectedExists = useMemo(() => {
     return Boolean(
@@ -69,6 +83,12 @@ export function App() {
     if (!selectedExists) setSelectedId(null);
   }, [selectedExists]);
 
+  useEffect(() => {
+    if (selectedEksId && !eksOptions.some((cluster) => cluster.id === selectedEksId)) {
+      setSelectedEksId("");
+    }
+  }, [eksOptions, selectedEksId]);
+
   const handleRefresh = async () => {
     if (!profile) return;
     setLoading(true);
@@ -78,7 +98,8 @@ export function App() {
       const firstVpc = topology.nodes.find((node) => node.type === "vpc")?.id ?? "";
       setGraph(topology);
       setSelectedVpcId(firstVpc);
-      setSelectedId(firstVpc || topology.nodes[0]?.id || null);
+      setSelectedEksId("");
+      setSelectedId(null);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Refresh failed");
     } finally {
@@ -92,7 +113,13 @@ export function App() {
 
   const handleVpcChange = (vpcId: string) => {
     setSelectedVpcId(vpcId);
-    setSelectedId(vpcId || null);
+    setSelectedEksId("");
+    setSelectedId(null);
+  };
+
+  const handleEksChange = (eksId: string) => {
+    setSelectedEksId(eksId);
+    setSelectedId(null);
   };
 
   return (
@@ -103,10 +130,13 @@ export function App() {
         region={region}
         vpcs={vpcOptions}
         selectedVpcId={selectedVpcId}
+        eksClusters={eksOptions}
+        selectedEksId={selectedEksId}
         loading={loading}
         onProfileChange={setProfile}
         onRegionChange={setRegion}
         onVpcChange={handleVpcChange}
+        onEksChange={handleEksChange}
         onRefresh={handleRefresh}
       />
       {error ? (
@@ -123,7 +153,13 @@ export function App() {
         </div>
       ) : null}
       <div className={detailOpen ? "workspace workspace-with-details" : "workspace"}>
-        <VisibilityPanel graph={graph} visibility={visibility} onChange={handleVisibilityChange} />
+        <VisibilityPanel
+          graph={graph}
+          visibility={visibility}
+          groupingMode={groupingMode}
+          onChange={handleVisibilityChange}
+          onGroupingModeChange={setGroupingMode}
+        />
         <Suspense fallback={<main className="canvas-viewport"><div className="empty-canvas">Preparing canvas</div></main>}>
           <TopologyCanvas graph={visibleGraph} selectedId={selectedId} onSelect={setSelectedId} />
         </Suspense>

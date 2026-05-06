@@ -20,6 +20,7 @@ import {
 } from "@aws-sdk/client-eks";
 import { fromIni } from "@aws-sdk/credential-providers";
 import type { AwsEksCluster, AwsEksNodeGroup, AwsInventory, AwsInventoryWarning } from "../../src/domain/aws-types";
+import { fetchKubernetesInventory } from "./kubernetes";
 
 export type FetchInventoryInput = {
   profile: string;
@@ -59,6 +60,7 @@ export async function fetchAwsInventory(input: FetchInventoryInput): Promise<Aws
   ]);
 
   const eksNodeGroups = await fetchEksNodeGroups(eks, eksClusters, warnings);
+  const { kubernetesNodes, kubernetesWorkloads } = await fetchKubernetesInventory(eksClusters, warnings, input);
 
   return {
     profile: input.profile,
@@ -76,7 +78,9 @@ export async function fetchAwsInventory(input: FetchInventoryInput): Promise<Aws
     securityGroups,
     networkInterfaces,
     eksClusters,
-    eksNodeGroups
+    eksNodeGroups,
+    kubernetesNodes,
+    kubernetesWorkloads
   } as AwsInventory;
 }
 

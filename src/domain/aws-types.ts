@@ -122,6 +122,9 @@ export type AwsEksCluster = {
   status?: string;
   version?: string;
   endpoint?: string;
+  certificateAuthority?: {
+    data?: string;
+  };
   resourcesVpcConfig?: {
     vpcId?: string;
     subnetIds?: string[];
@@ -143,6 +146,29 @@ export type AwsEksNodeGroup = {
     maxSize?: number;
     desiredSize?: number;
   };
+};
+
+export type AwsKubernetesNode = {
+  clusterName: string;
+  name: string;
+  ready: boolean;
+  instanceId?: string;
+  instanceType?: string;
+  nodeGroup?: string;
+  zone?: string;
+  podCount: number;
+};
+
+export type AwsKubernetesWorkload = {
+  clusterName: string;
+  namespace: string;
+  kind: string;
+  name: string;
+  desiredReplicas?: number;
+  readyReplicas?: number;
+  podCount: number;
+  nodeNames: string[];
+  images: string[];
 };
 
 export type AwsInventoryWarning = {
@@ -169,5 +195,6 @@ export type AwsInventory = {
   networkInterfaces: AwsNetworkInterface[];
   eksClusters: AwsEksCluster[];
   eksNodeGroups: AwsEksNodeGroup[];
+  kubernetesNodes?: AwsKubernetesNode[];
+  kubernetesWorkloads?: AwsKubernetesWorkload[];
 };
-

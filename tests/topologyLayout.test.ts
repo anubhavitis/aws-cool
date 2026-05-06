@@ -94,6 +94,30 @@ describe("layoutFlowGraph", () => {
       expect.objectContaining({ id: "semantic:vpc-1:eks:platform", source: "vpc-1", target: "eks:platform" })
     ]);
   });
+
+  it("lays out Kubernetes app trees as left-to-right resource columns", async () => {
+    const graph = await layoutFlowGraph({
+      profile: "dev",
+      region: "eu-west-1",
+      fetchedAt: "now",
+      warnings: [],
+      edges: [
+        edge("cluster-workload", "eks:platform", "workload:api"),
+        edge("workload-node", "workload:api", "k8s-node:worker-a")
+      ],
+      nodes: [
+        node("eks:platform", "eks-cluster"),
+        node("workload:api", "k8s-workload", "eks:platform"),
+        node("k8s-node:worker-a", "k8s-node", "eks:platform")
+      ]
+    });
+
+    const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+
+    expect(byId.get("eks:platform")!.x).toBeLessThan(byId.get("workload:api")!.x);
+    expect(byId.get("workload:api")!.x).toBeLessThan(byId.get("k8s-node:worker-a")!.x);
+    expect(byId.get("workload:api")!.height).toBeLessThan(80);
+  });
 });
 
 function node(id: string, type: TopologyGraph["nodes"][number]["type"], parentId?: string): TopologyGraph["nodes"][number] {
@@ -101,9 +125,22 @@ function node(id: string, type: TopologyGraph["nodes"][number]["type"], parentId
     id,
     type,
     parentId,
-    layer: type === "eks-cluster" ? "app" : "network",
+    layer: type === "eks-cluster" || type.startsWith("k8s-") ? "app" : "network",
     label: id,
     badges: [],
     details: []
+  };
+}
+
+function edge(id: string, source: string, target: string): TopologyGraph["edges"][number] {
+  return {
+    id,
+    source,
+    target,
+    label: "runs",
+    kind: "app",
+    confidence: "observed",
+    direction: "source-to-target",
+    explanation: "App relationship."
   };
 }

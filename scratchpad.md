@@ -46,3 +46,12 @@
 - Edge rendering fix: disabled React Flow visible-element virtualization because it was culling all edges in the current fitted viewport.
 - Connector strategy update: visible lines are now drawn by a custom SVG layer inside the React Flow viewport, preserving React Flow pan/zoom while making connector rendering deterministic.
 - Project rename: user set the project name to `aws-cool`; package metadata, lockfile metadata, and visible app title now use the new name.
+- Documentation: added README with purpose, scope, setup, verification commands, architecture, and current AWS resource coverage.
+- EKS app-layer plan: AWS EKS APIs cover cluster/nodegroup metadata; Kubernetes workloads require Kubernetes API access.
+- EKS app-layer implementation: prefer EKS endpoint plus `aws eks get-token` for read-only Kubernetes API collection, with existing `kubectl` contexts as fallback. No kubeconfig mutation.
+- Visibility update: Kubernetes workloads are visible by default; actual Kubernetes nodes appear under Compute details.
+- Browser verification: live Ireland refresh now shows EKS workloads; Compute details reveals Kubernetes nodes and workload details include namespace, readiness, pod count, images, and scheduled node names.
+- Flow reference update: user prefers an Argo-style resource tree. Adopted slim resource cards, green dashed step connectors, app-specific layout ranks (`EKS -> workload -> node`), and closed details by default so the canvas gets full width after refresh/VPC changes.
+- Resource legend update: added a shared type-to-symbol/color map and wired it into both visibility controls and canvas resource blocks so every resource type has a consistent visual identity.
+- EKS scoping update: added a quiet top-level EKS selector after the VPC selector. VPC remains the network boundary; selecting an EKS cluster narrows the app layer to that cluster and its children while retaining the selected VPC's network context.
+- EKS grouping update: added App density with Grouped as the default. Large EKS workload sets collapse into namespace group nodes with workload/pod counts, while Expanded restores every workload card.

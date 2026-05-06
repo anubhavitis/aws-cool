@@ -12,6 +12,15 @@ describe("buildTopologyGraph", () => {
       type: "eks-cluster",
       label: "platform"
     });
+    expect(graph.nodes.find((node) => node.id === "k8s-workload:platform:default:Deployment:api")).toMatchObject({
+      type: "k8s-workload",
+      label: "api",
+      description: "default / Deployment"
+    });
+    expect(graph.nodes.find((node) => node.id === "k8s-node:platform:ip-10-0-2-5")).toMatchObject({
+      type: "k8s-node",
+      label: "ip-10-0-2-5"
+    });
     expect(graph.edges).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -27,6 +36,16 @@ describe("buildTopologyGraph", () => {
         expect.objectContaining({
           source: "eks:platform",
           target: "subnet-private"
+        }),
+        expect.objectContaining({
+          source: "eks:platform",
+          target: "k8s-workload:platform:default:Deployment:api",
+          label: "runs workload"
+        }),
+        expect.objectContaining({
+          source: "k8s-workload:platform:default:Deployment:api",
+          target: "k8s-node:platform:ip-10-0-2-5",
+          label: "scheduled on"
         })
       ])
     );
@@ -154,7 +173,31 @@ function sampleInventory(): AwsInventory {
           maxSize: 3
         }
       }
+    ],
+    kubernetesNodes: [
+      {
+        clusterName: "platform",
+        name: "ip-10-0-2-5",
+        ready: true,
+        instanceId: "i-123",
+        instanceType: "m6i.large",
+        nodeGroup: "workers",
+        zone: "eu-west-1a",
+        podCount: 2
+      }
+    ],
+    kubernetesWorkloads: [
+      {
+        clusterName: "platform",
+        namespace: "default",
+        kind: "Deployment",
+        name: "api",
+        desiredReplicas: 2,
+        readyReplicas: 2,
+        podCount: 2,
+        nodeNames: ["ip-10-0-2-5"],
+        images: ["example/api:v1"]
+      }
     ]
   };
 }
-

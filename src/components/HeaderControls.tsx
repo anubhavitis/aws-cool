@@ -9,10 +9,13 @@ type HeaderControlsProps = {
   region: string;
   vpcs: Array<{ id: string; label: string; description?: string }>;
   selectedVpcId: string;
+  eksClusters: Array<{ id: string; label: string; description?: string }>;
+  selectedEksId: string;
   loading: boolean;
   onProfileChange: (profile: string) => void;
   onRegionChange: (region: string) => void;
   onVpcChange: (vpcId: string) => void;
+  onEksChange: (eksId: string) => void;
   onRefresh: () => void;
 };
 
@@ -22,10 +25,13 @@ export function HeaderControls({
   region,
   vpcs,
   selectedVpcId,
+  eksClusters,
+  selectedEksId,
   loading,
   onProfileChange,
   onRegionChange,
   onVpcChange,
+  onEksChange,
   onRefresh
 }: HeaderControlsProps) {
   return (
@@ -75,6 +81,27 @@ export function HeaderControls({
                 {vpc.description ? ` (${vpc.description})` : ""}
               </option>
             ))
+          )}
+        </Select>
+        <Select
+          aria-label="EKS cluster"
+          className="select-eks"
+          value={selectedEksId}
+          disabled={eksClusters.length === 0}
+          onChange={(event) => onEksChange(event.target.value)}
+        >
+          {eksClusters.length === 0 ? (
+            <option value="">No EKS loaded</option>
+          ) : (
+            <>
+              <option value="">All EKS clusters</option>
+              {eksClusters.map((cluster) => (
+                <option key={cluster.id} value={cluster.id}>
+                  {cluster.label}
+                  {cluster.description ? ` (${cluster.description})` : ""}
+                </option>
+              ))}
+            </>
           )}
         </Select>
         <Button

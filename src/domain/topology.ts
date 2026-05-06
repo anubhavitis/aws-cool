@@ -11,6 +11,9 @@ export type ResourceType =
   | "vpn-connection"
   | "eks-cluster"
   | "eks-nodegroup"
+  | "k8s-namespace"
+  | "k8s-node"
+  | "k8s-workload"
   | "network-interface-group"
   | "security-group-set";
 
@@ -72,4 +75,3 @@ export type TopologyGraph = {
   edges: TopologyEdge[];
   warnings: TopologyWarning[];
 };
-

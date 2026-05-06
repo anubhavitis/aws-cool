@@ -6,6 +6,7 @@ export type VisibilityKey =
   | "gateways"
   | "routeTables"
   | "interfaces"
+  | "workloads"
   | "security"
   | "routeEdges"
   | "appEdges"
@@ -19,6 +20,7 @@ export const defaultVisibility: VisibilityState = {
   gateways: false,
   routeTables: false,
   interfaces: false,
+  workloads: true,
   security: false,
   routeEdges: true,
   appEdges: true,
@@ -77,6 +79,26 @@ export function filterTopologyToVpc(graph: TopologyGraph, vpcId: string | null):
   };
 }
 
+export function filterTopologyToEks(graph: TopologyGraph, eksId: string | null): TopologyGraph {
+  if (!eksId) return graph;
+
+  const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const selected = nodesById.get(eksId);
+  if (selected?.type !== "eks-cluster") return graph;
+
+  const visibleNodeIds = new Set(
+    graph.nodes
+      .filter((node) => node.layer !== "app" || node.id === eksId || belongsToEks(node, eksId, nodesById))
+      .map((node) => node.id)
+  );
+
+  return {
+    ...graph,
+    nodes: graph.nodes.filter((node) => visibleNodeIds.has(node.id)),
+    edges: graph.edges.filter((edge) => visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target))
+  };
+}
+
 export function isNodeVisible(node: TopologyNode, visibility: VisibilityState) {
   if (alwaysVisibleTypes.has(node.type)) return true;
   if (node.type === "availability-zone") return visibility.zones || visibility.subnets;
@@ -86,6 +108,9 @@ export function isNodeVisible(node: TopologyNode, visibility: VisibilityState) {
   if (node.type === "network-interface-group") return visibility.interfaces;
   if (node.type === "security-group-set") return visibility.security;
   if (node.type === "eks-nodegroup") return visibility.interfaces;
+  if (node.type === "k8s-namespace") return visibility.workloads;
+  if (node.type === "k8s-node") return visibility.interfaces;
+  if (node.type === "k8s-workload") return visibility.workloads;
   return true;
 }
 
@@ -114,6 +139,7 @@ function summarizeHiddenEdges(graph: TopologyGraph, visibleNodeIds: Set<string>,
     const source = visibleEndpoint(edge.source, nodesById, visibleNodeIds);
     const target = visibleEndpoint(edge.target, nodesById, visibleNodeIds);
     if (!source || !target || source === target) continue;
+    if (edge.label === "scheduled on" && (!visibleNodeIds.has(edge.source) || !visibleNodeIds.has(edge.target))) continue;
 
     const oriented = orientLeftToRight(source, target, nodesById);
     const id = `summary:${edge.kind}:${oriented.source}:${oriented.target}:${edge.label}`;
@@ -173,6 +199,17 @@ function belongsToVpc(node: TopologyNode, vpcId: string, nodesById: Map<string, 
 
   while (parentId) {
     if (parentId === vpcId) return true;
+    parentId = nodesById.get(parentId)?.parentId;
+  }
+
+  return false;
+}
+
+function belongsToEks(node: TopologyNode, eksId: string, nodesById: Map<string, TopologyNode>) {
+  let parentId = node.parentId;
+
+  while (parentId) {
+    if (parentId === eksId) return true;
     parentId = nodesById.get(parentId)?.parentId;
   }
 

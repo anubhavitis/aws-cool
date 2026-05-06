@@ -471,6 +471,109 @@ export function buildTopologyGraph(inventory: AwsInventory): TopologyGraph {
     }
   }
 
+  for (const kubernetesNode of inventory.kubernetesNodes ?? []) {
+    const clusterNodeId = `eks:${kubernetesNode.clusterName}`;
+    const id = kubernetesNodeId(kubernetesNode.clusterName, kubernetesNode.name);
+
+    addNode({
+      id,
+      type: "k8s-node",
+      layer: "app",
+      label: kubernetesNode.name,
+      parentId: clusterNodeId,
+      status: kubernetesNode.ready ? "Ready" : "Not ready",
+      badges: ["node", kubernetesNode.nodeGroup ?? ""].filter(Boolean),
+      details: section(
+        "Kubernetes node",
+        item("Cluster", kubernetesNode.clusterName),
+        item("Node", kubernetesNode.name),
+        item("Ready", String(kubernetesNode.ready)),
+        item("Node group", kubernetesNode.nodeGroup),
+        item("Instance", kubernetesNode.instanceId),
+        item("Instance type", kubernetesNode.instanceType),
+        item("Zone", kubernetesNode.zone),
+        item("Pods", String(kubernetesNode.podCount))
+      )
+    });
+
+    addEdge({
+      id: `k8s-cluster-node:${clusterNodeId}:${id}`,
+      source: clusterNodeId,
+      target: id,
+      label: "has node",
+      kind: "app",
+      confidence: "observed",
+      direction: "source-to-target",
+      explanation: `${kubernetesNode.name} is registered to ${kubernetesNode.clusterName}.`
+    });
+
+    if (kubernetesNode.nodeGroup) {
+      const nodeGroupId = `eks-nodegroup:${kubernetesNode.clusterName}:${kubernetesNode.nodeGroup}`;
+      addEdge({
+        id: `k8s-nodegroup-node:${nodeGroupId}:${id}`,
+        source: nodeGroupId,
+        target: id,
+        label: "contains node",
+        kind: "app",
+        confidence: "observed",
+        direction: "source-to-target",
+        explanation: `${kubernetesNode.name} belongs to node group ${kubernetesNode.nodeGroup}.`
+      });
+    }
+  }
+
+  for (const workload of inventory.kubernetesWorkloads ?? []) {
+    const clusterNodeId = `eks:${workload.clusterName}`;
+    const id = kubernetesWorkloadId(workload.clusterName, workload.namespace, workload.kind, workload.name);
+
+    addNode({
+      id,
+      type: "k8s-workload",
+      layer: "app",
+      label: workload.name,
+      description: `${workload.namespace} / ${workload.kind}`,
+      parentId: clusterNodeId,
+      badges: [workload.kind.toLowerCase(), workload.namespace],
+      details: section(
+        "Kubernetes workload",
+        item("Cluster", workload.clusterName),
+        item("Namespace", workload.namespace),
+        item("Kind", workload.kind),
+        item("Name", workload.name),
+        item("Ready", readinessSummary(workload.readyReplicas, workload.desiredReplicas)),
+        item("Pods", String(workload.podCount)),
+        item("Nodes", workload.nodeNames.join(", ") || "Not scheduled"),
+        item("Images", workload.images.join(", ") || "Unknown")
+      )
+    });
+
+    addEdge({
+      id: `k8s-cluster-workload:${clusterNodeId}:${id}`,
+      source: clusterNodeId,
+      target: id,
+      label: "runs workload",
+      kind: "app",
+      confidence: "observed",
+      direction: "source-to-target",
+      explanation: `${workload.name} runs inside ${workload.clusterName}.`
+    });
+
+    for (const nodeName of workload.nodeNames) {
+      const nodeId = kubernetesNodeId(workload.clusterName, nodeName);
+      if (!nodes.has(nodeId)) continue;
+      addEdge({
+        id: `k8s-workload-node:${id}:${nodeId}`,
+        source: id,
+        target: nodeId,
+        label: "scheduled on",
+        kind: "app",
+        confidence: "observed",
+        direction: "source-to-target",
+        explanation: `${workload.name} has pods scheduled on ${nodeName}.`
+      });
+    }
+  }
+
   for (const [subnetId, routeTables] of routeTableBySubnet) {
     for (const table of routeTables) {
       for (const route of table.Routes ?? []) {
@@ -625,6 +728,19 @@ function clusterId(cluster: AwsEksCluster) {
   return `eks:${cluster.name ?? cluster.arn ?? "unknown"}`;
 }
 
+function kubernetesNodeId(clusterName: string, nodeName: string) {
+  return `k8s-node:${clusterName}:${nodeName}`;
+}
+
+function kubernetesWorkloadId(clusterName: string, namespace: string, kind: string, name: string) {
+  return `k8s-workload:${clusterName}:${namespace}:${kind}:${name}`;
+}
+
+function readinessSummary(ready: number | undefined, desired: number | undefined) {
+  if (ready === undefined && desired === undefined) return "Unknown";
+  return `${ready ?? "?"}/${desired ?? "?"}`;
+}
+
 function azNodeId(vpcId: string, az: string) {
   return `az:${vpcId}:${az}`;
 }
@@ -647,4 +763,3 @@ function item(label: string, value: unknown): TopologyDetailItem {
 function numberValue(value: number | undefined) {
   return value === undefined ? undefined : String(value);
 }
-

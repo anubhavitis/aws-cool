@@ -14,10 +14,18 @@ import {
   type NodeProps
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { AlertTriangle, Maximize2, Minus, Plus } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Maximize2,
+  Minus,
+  MoreVertical,
+  Plus
+} from "lucide-react";
 import { layoutFlowGraph, type FlowLayoutGraph } from "../domain/flowLayout";
 import type { TopologyGraph, TopologyNode } from "../domain/topology";
 import { cn } from "../lib/cn";
+import { getResourceVisual, resourceVisualStyle } from "./resourceVisuals";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
@@ -63,7 +71,7 @@ function TopologyFlow({ graph, selectedId, onSelect }: TopologyCanvasProps) {
       if (!active) return;
       setLayout(nextLayout);
       window.requestAnimationFrame(() => {
-        fitView({ padding: 0.22, duration: 520 });
+          fitView({ padding: 0.16, duration: 520 });
       });
     });
 
@@ -132,10 +140,10 @@ function TopologyFlow({ graph, selectedId, onSelect }: TopologyCanvasProps) {
       nodes={flowNodes}
       edges={[]}
       nodeTypes={nodeTypes}
-      minZoom={0.35}
+      minZoom={0.08}
       maxZoom={1.35}
       fitView
-      fitViewOptions={{ padding: 0.22, duration: 520 }}
+      fitViewOptions={{ padding: 0.16, duration: 520 }}
       colorMode="dark"
       nodesDraggable={false}
       elementsSelectable
@@ -155,7 +163,7 @@ function TopologyFlow({ graph, selectedId, onSelect }: TopologyCanvasProps) {
 
 function colorForEdge(kind?: string) {
   if (kind === "route") return "#e0a15f";
-  if (kind === "app") return "#a893ff";
+  if (kind === "app") return "#40b65a";
   if (kind === "attachment") return "#73c7d8";
   return "#60d6c7";
 }
@@ -221,9 +229,10 @@ function linkPath(source: FlowLayoutGraph["nodes"][number], target: FlowLayoutGr
   const sy = source.y + source.height / 2;
   const tx = target.x;
   const ty = target.y + target.height / 2;
-  const midX = sx + Math.max(80, (tx - sx) / 2);
+  const gap = tx - sx;
+  const midX = sx + Math.max(54, gap / 2);
 
-  return `M ${sx} ${sy} C ${midX} ${sy}, ${midX} ${ty}, ${tx} ${ty}`;
+  return `M ${sx} ${sy} H ${midX} V ${ty} H ${tx}`;
 }
 
 function SmoothControls() {
@@ -237,7 +246,7 @@ function SmoothControls() {
       <Button variant="ghost" aria-label="Zoom out" onClick={() => zoomOut({ duration: 480 })}>
         <Minus size={15} aria-hidden="true" />
       </Button>
-      <Button variant="ghost" aria-label="Fit view" onClick={() => fitView({ padding: 0.22, duration: 680 })}>
+      <Button variant="ghost" aria-label="Fit view" onClick={() => fitView({ padding: 0.16, duration: 680 })}>
         <Maximize2 size={15} aria-hidden="true" />
       </Button>
     </div>
@@ -247,30 +256,46 @@ function SmoothControls() {
 function TopologyFlowNode({ data, width, height }: NodeProps<Node<FlowNodeData>>) {
   const node = data.topologyNode;
   const selected = data.selected;
+  const visual = getResourceVisual(node.type);
+  const Icon = visual.Icon;
+  const healthy = isHealthyStatus(node.status);
 
   return (
     <div
       className={cn("topology-node", `node-${node.type}`, selected && "selected-node")}
       style={{
         width,
-        height
+        height,
+        ...resourceVisualStyle(node.type)
       }}
     >
       <Handle type="target" position={Position.Left} className="node-handle" />
-      <span className="node-title">{node.label}</span>
-      {node.description ? <span className="node-description">{node.description}</span> : null}
-      <span className="node-badges">
-        {node.badges.slice(0, 3).map((badge) => (
-          <Badge key={badge}>{badge}</Badge>
-        ))}
+      <span className="node-icon" aria-hidden="true">
+        <Icon size={19} />
       </span>
-      {node.status && node.status !== "available" && node.status !== "ACTIVE" ? (
-        <span className="node-status">
-          <AlertTriangle size={13} aria-hidden="true" />
-          {node.status}
+      <span className="node-main">
+        <span className="node-title">{node.label}</span>
+        {node.description ? <span className="node-description">{node.description}</span> : null}
+        <span className="node-badges">
+          {node.badges.slice(0, 2).map((badge) => (
+            <Badge key={badge}>{badge}</Badge>
+          ))}
         </span>
-      ) : null}
+      </span>
+      <span className="node-actions" aria-hidden="true">
+        {node.status ? (
+          <span className={healthy ? "node-health node-health-ok" : "node-health node-health-warn"}>
+            {healthy ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+          </span>
+        ) : null}
+        <MoreVertical size={16} />
+      </span>
       <Handle type="source" position={Position.Right} className="node-handle" />
     </div>
   );
+}
+
+function isHealthyStatus(status?: string) {
+  if (!status) return false;
+  return ["available", "active", "ready", "healthy"].includes(status.toLowerCase());
 }
